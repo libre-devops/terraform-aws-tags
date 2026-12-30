@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
 
       - name: Plan-destroy and destroy the example
-        uses: libre-devops/terraform-aws@2ced0889173143c2ee0a88694cd62a748f078f12 # v1.0.0
+        uses: libre-devops/terraform-aws@de4459da65342ebef5d513550965392c7466fe48 # v1.0.0
         with:
           terraform-code-location: examples
           terraform-stack-to-run-json: '["${{ inputs.stack }}"]'
