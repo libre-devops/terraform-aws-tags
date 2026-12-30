@@ -1,5 +1,6 @@
 locals {
-  region = lookup(var.regions, var.loc, "eu-west-2")
+  region  = lookup(var.regions, var.loc, "eu-west-2")
+  rg_name = "rg-${var.short}-${var.loc}-${terraform.workspace}-tags"
 }
 
 # Minimal call: the two required inputs (cost_centre, owner). Environment defaults to the Terraform
@@ -16,17 +17,18 @@ module "tags" {
 
 # The tag map on a resource: a resource group, which costs nothing. In AWS a group is a saved tag
 # query, so this one lists everything in the region that carries the same CostCentre and Environment.
-resource "aws_resourcegroups_group" "this" {
-  name = "rg-${var.short}-${var.loc}-${terraform.workspace}-tags"
+module "rg" {
+  source  = "libre-devops/resource-group/aws"
+  version = "~> 6.0"
+
   tags = module.tags.tags
 
-  resource_query {
-    query = jsonencode({
-      ResourceTypeFilters = ["AWS::AllSupported"]
-      TagFilters = [
-        { Key = "CostCentre", Values = [module.tags.core_tags["CostCentre"]] },
-        { Key = "Environment", Values = [module.tags.environment] },
-      ]
-    })
+  resource_groups = {
+    (local.rg_name) = {
+      tag_filters = {
+        CostCentre  = [module.tags.core_tags["CostCentre"]]
+        Environment = [module.tags.environment]
+      }
+    }
   }
 }

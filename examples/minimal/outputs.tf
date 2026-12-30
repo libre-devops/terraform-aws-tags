@@ -1,6 +1,6 @@
 output "resource_group_arn" {
   description = "ARN of the tagged resource group."
-  value       = aws_resourcegroups_group.this.arn
+  value       = module.rg.arns[local.rg_name]
 }
 
 output "tags" {

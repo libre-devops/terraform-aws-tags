@@ -25,7 +25,8 @@ environment comes from the Terraform workspace (`terraform.workspace`), not a va
 
 ```hcl
 locals {
-  region = lookup(var.regions, var.loc, "eu-west-2")
+  region  = lookup(var.regions, var.loc, "eu-west-2")
+  rg_name = "rg-${var.short}-${var.loc}-${terraform.workspace}-tags-001"
 }
 
 # Complete call: every input exercised. environment is set explicitly to a valid stage code, the
@@ -51,18 +52,19 @@ module "tags" {
 
 # The provider's default_tags (providers.tf) already carry static_tags, so this group sets only the
 # timestamp itself. It lists everything in the region tagged with the same Application and Environment.
-resource "aws_resourcegroups_group" "this" {
-  name = "rg-${var.short}-${var.loc}-${terraform.workspace}-tags-001"
+module "rg" {
+  source  = "libre-devops/resource-group/aws"
+  version = "~> 6.0"
+
   tags = module.tags.timestamp_tags
 
-  resource_query {
-    query = jsonencode({
-      ResourceTypeFilters = ["AWS::AllSupported"]
-      TagFilters = [
-        { Key = "Application", Values = [module.tags.additional_tags["Application"]] },
-        { Key = "Environment", Values = [module.tags.environment] },
-      ]
-    })
+  resource_groups = {
+    (local.rg_name) = {
+      tag_filters = {
+        Application = [module.tags.additional_tags["Application"]]
+        Environment = [module.tags.environment]
+      }
+    }
   }
 }
 ```
@@ -76,21 +78,18 @@ resource "aws_resourcegroups_group" "this" {
 
 ## Providers
 
-| Name | Version |
-| ---- | ------- |
-| <a name="provider_aws"></a> [aws](#provider\_aws) | >= 6.0.0, < 7.0.0 |
+No providers.
 
 ## Modules
 
 | Name | Source | Version |
 | ---- | ------ | ------- |
+| <a name="module_rg"></a> [rg](#module\_rg) | libre-devops/resource-group/aws | ~> 6.0 |
 | <a name="module_tags"></a> [tags](#module\_tags) | ../../ | n/a |
 
 ## Resources
 
-| Name | Type |
-| ---- | ---- |
-| [aws_resourcegroups_group.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/resourcegroups_group) | resource |
+No resources.
 
 ## Inputs
 

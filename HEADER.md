@@ -107,15 +107,14 @@ module "tags" {
   # environment defaults to the Terraform workspace
 }
 
-resource "aws_resourcegroups_group" "this" {
-  name = "rg-${var.short}-${var.loc}-${terraform.workspace}-001"
+module "rg" {
+  source  = "libre-devops/resource-group/aws"
+  version = "~> 6.0"
+
   tags = module.tags.tags
 
-  resource_query {
-    query = jsonencode({
-      ResourceTypeFilters = ["AWS::AllSupported"]
-      TagFilters          = [{ Key = "CostCentre", Values = [module.tags.core_tags["CostCentre"]] }]
-    })
+  resource_groups = {
+    (local.rg_name) = {}
   }
 }
 ```

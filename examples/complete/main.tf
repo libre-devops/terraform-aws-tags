@@ -1,5 +1,6 @@
 locals {
-  region = lookup(var.regions, var.loc, "eu-west-2")
+  region  = lookup(var.regions, var.loc, "eu-west-2")
+  rg_name = "rg-${var.short}-${var.loc}-${terraform.workspace}-tags-001"
 }
 
 # Complete call: every input exercised. environment is set explicitly to a valid stage code, the
@@ -25,17 +26,18 @@ module "tags" {
 
 # The provider's default_tags (providers.tf) already carry static_tags, so this group sets only the
 # timestamp itself. It lists everything in the region tagged with the same Application and Environment.
-resource "aws_resourcegroups_group" "this" {
-  name = "rg-${var.short}-${var.loc}-${terraform.workspace}-tags-001"
+module "rg" {
+  source  = "libre-devops/resource-group/aws"
+  version = "~> 6.0"
+
   tags = module.tags.timestamp_tags
 
-  resource_query {
-    query = jsonencode({
-      ResourceTypeFilters = ["AWS::AllSupported"]
-      TagFilters = [
-        { Key = "Application", Values = [module.tags.additional_tags["Application"]] },
-        { Key = "Environment", Values = [module.tags.environment] },
-      ]
-    })
+  resource_groups = {
+    (local.rg_name) = {
+      tag_filters = {
+        Application = [module.tags.additional_tags["Application"]]
+        Environment = [module.tags.environment]
+      }
+    }
   }
 }
